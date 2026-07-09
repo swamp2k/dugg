@@ -60,6 +60,47 @@ button{font-family:inherit; font-weight:900; border:none; cursor:pointer; color:
 .tile .nm{display:block; font-family:'Lilita One'; font-size:17px; margin-top:6px; color:var(--tc,var(--pink));}
 .tile .sub{display:block; font-size:10px; color:#b9a3e0; margin-top:2px; font-weight:600;}
 
+
+/* ---------- Lobby filters ---------- */
+.filters{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:0 auto 16px;}
+.filterbtn{background:#120726; color:#c9a0ff; border:2px solid #5a2d8f; border-radius:999px;
+  padding:8px 12px; font-size:12px; font-weight:900; box-shadow:inset 0 0 10px rgba(255,255,255,.03);}
+.filterbtn.sel{color:#120726; background:linear-gradient(180deg,#fff3b0,var(--gold)); border-color:#fff;
+  box-shadow:0 0 16px rgba(255,212,71,.45); transform:scale(1.05);}
+.tile .badge{position:absolute; right:8px; top:8px; font-size:9px; line-height:1; color:#120726;
+  background:var(--tc,var(--gold)); border-radius:999px; padding:4px 7px; opacity:.95;}
+.tile.new::before{content:'NEW'; position:absolute; left:-28px; top:12px; transform:rotate(-35deg);
+  width:90px; padding:3px 0; background:var(--gold); color:#4a3400; font-size:10px; font-weight:900;
+  box-shadow:0 2px 8px rgba(0,0,0,.35);}
+
+/* ---------- New game shared UI ---------- */
+.storybox{min-height:140px; border-radius:16px; background:#120726; border:3px solid #5a2d8f;
+  padding:14px; color:#fff4d6; box-shadow:inset 0 0 24px rgba(0,0,0,.35); text-align:center;}
+.storybig{font-family:'Lilita One'; font-size:clamp(32px,8vw,56px); line-height:1.05; color:var(--gold);
+  text-shadow:0 0 18px rgba(255,212,71,.35); margin:4px 0 8px;}
+.storylog{font-size:13px; color:#b9a3e0; line-height:1.5; max-width:620px; margin:0 auto;}
+#stockstats,.statrow{display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:10px 0;}
+.statpill{background:#120726; border:2px solid #5a2d8f; color:#c9a0ff; border-radius:999px; padding:6px 10px; font-size:12px;}
+.statpill b{color:var(--gold);}
+.revealgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(72px,1fr)); gap:10px; max-width:520px; margin:12px auto;}
+.revealbtn{aspect-ratio:1; border-radius:14px; background:linear-gradient(160deg,#3b1d63,#241243); color:#fff;
+  border:3px solid #5a2d8f; font-size:30px; box-shadow:0 5px 0 #120726;}
+.revealbtn:active{transform:translateY(4px); box-shadow:0 1px 0 #120726;}
+.revealbtn.revealed{background:#120726; border-color:var(--gold); box-shadow:none; transform:none;}
+.oddstable{display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:10px; margin:12px 0;}
+.oddschoice{background:#120726; color:#fff4d6; border:3px solid #5a2d8f; border-radius:14px; padding:10px; text-align:center;}
+.oddschoice .oem{display:block; font-size:30px; margin-bottom:4px;}
+.oddschoice .onm{display:block; font-family:'Lilita One'; color:var(--cyan); font-size:17px;}
+.oddschoice .omul{display:block; color:var(--gold); font-size:14px; margin-top:3px;}
+.oddschoice.sel{border-color:var(--gold); box-shadow:0 0 16px rgba(255,212,71,.45); transform:scale(1.04);}
+#stockcv{background:#071424; border:3px solid #35e0e6;}
+.skillarea{height:250px; border-radius:16px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:8px; background:#120726; border:3px solid #5a2d8f; cursor:pointer; user-select:none; transition:background .08s, box-shadow .08s;}
+.skillarea .bigemoji{font-size:58px;}
+.skillarea .skilllabel{font-family:'Lilita One'; font-size:clamp(22px,5vw,34px); color:var(--cyan); text-align:center;}
+.skillarea.hot{background:var(--red); box-shadow:0 0 46px var(--red);}
+.skillarea.hot .skilllabel{color:#fff; font-size:clamp(34px,9vw,56px);}
+
 /* ---------- Game screens ---------- */
 .screen{display:none; max-width:900px; margin:0 auto; padding:14px 14px 80px;}
 .screen.active{display:block; animation:pop .25s ease;}
@@ -243,6 +284,7 @@ canvas{display:block; width:100%; height:auto; border-radius:14px; background:#1
 
 <div id="lobby" class="screen active">
   <p class="tag">✨ Fake coins. Real drama. Pick your poison ✨</p>
+  <div class="filters" id="filters"></div>
   <div class="grid" id="tilegrid"></div>
 </div>
 
@@ -486,6 +528,122 @@ canvas{display:block; width:100%; height:auto; border-radius:14px; background:#1
   </div>
 </div>
 
+
+<div class="screen" id="scr-stock">
+  <div class="ghead"><button class="backbtn" onclick="goLobby()">← Lobby</button><h2>📈 Goblin Stock Exchange</h2></div>
+  <div class="gamebox">
+    <canvas id="stockcv" width="800" height="360"></canvas>
+    <div id="stockstats"><span class="statpill">Price: <b id="stockprice">1.00</b>x</span><span class="statpill">Time: <b id="stocktime">12.0</b>s</span><span class="statpill">Mood: <b id="stockmood">Greedy</b></span></div>
+    <div class="betrow"><span class="lbl">Investment</span><span id="stockbets"></span></div>
+    <button class="bigbtn go" id="stockbuy" onclick="StockMarket.buy()">BUY THE DIP</button>
+    <button class="bigbtn stop" id="stocksell" style="display:none" onclick="StockMarket.sell()">💰 SELL BEFORE THE RUG</button>
+    <div class="msg" id="stockmsg"></div>
+  </div>
+</div>
+
+<div class="screen" id="scr-bag">
+  <div class="ghead"><button class="backbtn" onclick="goLobby()">← Lobby</button><h2>🎒 Bag of Holding</h2></div>
+  <div class="gamebox">
+    <div class="storybox"><div class="storybig" id="bagbig">🎒</div><div class="storylog" id="baglog">Pull loot. Stop before the mimic notices.</div></div>
+    <div class="betrow"><span class="lbl">Your bet</span><span id="bagbets"></span></div>
+    <button class="bigbtn" id="bagstart" onclick="BagGame.start()">OPEN THE BAG</button>
+    <div class="betrow"><button class="bigbtn go" id="bagpull" style="display:none; margin:0" onclick="BagGame.pull()">🖐️ PULL AGAIN</button><button class="bigbtn stop" id="bagcash" style="display:none; margin:0" onclick="BagGame.cashout()">💰 CASH OUT</button></div>
+    <div class="msg" id="bagmsg"></div>
+  </div>
+</div>
+
+<div class="screen" id="scr-judge">
+  <div class="ghead"><button class="backbtn" onclick="goLobby()">← Lobby</button><h2>⚖️ Bribe the Judge</h2></div>
+  <div class="gamebox">
+    <div class="storybox"><div class="storybig" id="judgebig">⚖️</div><div class="storylog" id="judgelog">A terrible trial is beginning. Bet on the verdict before the witness sobers up.</div></div>
+    <div id="judgepicks" class="oddstable"></div>
+    <div class="betrow"><span class="lbl">Your bet</span><span id="judgebets"></span></div>
+    <button class="bigbtn go" id="judgego" onclick="JudgeGame.go()">BANG THE GAVEL</button>
+    <div class="msg" id="judgemsg"></div>
+  </div>
+</div>
+
+<div class="screen" id="scr-rat">
+  <div class="ghead"><button class="backbtn" onclick="goLobby()">← Lobby</button><h2>🐀 Rat Maze</h2></div>
+  <div class="gamebox"><canvas id="ratcv" width="800" height="360"></canvas><div id="ratpicks" class="riskrow"></div><div class="betrow"><span class="lbl">Your bet</span><span id="ratbets"></span></div><button class="bigbtn go" id="ratgo" onclick="RatMaze.go()">RELEASE THE RATS</button><div class="msg" id="ratmsg"></div></div>
+</div>
+
+<div class="screen" id="scr-g21">
+  <div class="ghead"><button class="backbtn" onclick="goLobby()">← Lobby</button><h2>🃏 Goblin 21</h2></div>
+  <div class="gamebox">
+    <div class="storybox"><div class="storybig" id="g21big">🃏</div><div class="storylog" id="g21log">Beat the goblin dealer without going over 21.</div></div>
+    <div class="betrow"><span class="lbl">Your bet</span><span id="g21bets"></span></div>
+    <button class="bigbtn" id="g21deal" onclick="Goblin21.deal()">DEAL THE FILTH</button>
+    <div class="betrow"><button class="bigbtn go" id="g21hit" style="display:none; margin:0" onclick="Goblin21.hit()">➕ HIT</button><button class="bigbtn stop" id="g21stand" style="display:none; margin:0" onclick="Goblin21.stand()">✋ STAND</button></div>
+    <div class="msg" id="g21msg"></div>
+  </div>
+</div>
+
+<div class="screen" id="scr-potion">
+  <div class="ghead"><button class="backbtn" onclick="goLobby()">← Lobby</button><h2>🧪 Potion Lab</h2></div>
+  <div class="gamebox"><div class="storybox"><div class="storybig" id="potionbig">🧪</div><div class="storylog" id="potionlog">Add ingredients. Bottle it before the lab becomes confetti.</div></div><div class="betrow"><span class="lbl">Your bet</span><span id="potionbets"></span></div><button class="bigbtn" id="potionstart" onclick="PotionGame.start()">LIGHT THE BURNER</button><div class="betrow"><button class="bigbtn go" id="potionpull" style="display:none; margin:0" onclick="PotionGame.pull()">➕ ADD INGREDIENT</button><button class="bigbtn stop" id="potioncash" style="display:none; margin:0" onclick="PotionGame.cashout()">🍾 BOTTLE IT</button></div><div class="msg" id="potionmsg"></div></div>
+</div>
+
+<div class="screen" id="scr-auction">
+  <div class="ghead"><button class="backbtn" onclick="goLobby()">← Lobby</button><h2>📦 Auction of Doom</h2></div>
+  <div class="gamebox"><div class="storybox"><div class="storybig" id="auctionbig">📦📦📦</div><div class="storylog" id="auctionlog">Three lots. One is cursed. The auctioneer is sweating.</div></div><div id="auctiongrid" class="revealgrid"></div><div class="betrow"><span class="lbl">Your bid</span><span id="auctionbets"></span></div><button class="bigbtn" id="auctionbuy" onclick="AuctionGame.buy()">PLACE BID</button><div class="msg" id="auctionmsg"></div></div>
+</div>
+
+<div class="screen" id="scr-exec">
+  <div class="ghead"><button class="backbtn" onclick="goLobby()">← Lobby</button><h2>🪓 Execution Odds Board</h2></div>
+  <div class="gamebox"><div class="storybox"><div class="storybig" id="execbig">🪓</div><div class="storylog" id="execlog">The crowd wants drama. Pick the outcome before the lever drops.</div></div><div id="execpicks" class="oddstable"></div><div class="betrow"><span class="lbl">Your bet</span><span id="execbets"></span></div><button class="bigbtn stop" id="execgo" onclick="ExecutionGame.go()">PULL THE LEVER</button><div class="msg" id="execmsg"></div></div>
+</div>
+
+<div class="screen" id="scr-snail">
+  <div class="ghead"><button class="backbtn" onclick="goLobby()">← Lobby</button><h2>🐌 Snail Derby</h2></div>
+  <div class="gamebox"><canvas id="snailcv" width="800" height="360"></canvas><div id="snailpicks" class="riskrow"></div><div class="betrow"><span class="lbl">Your bet</span><span id="snailbets"></span></div><button class="bigbtn go" id="snailgo" onclick="SnailDerby.go()">START THE SLOWNESS</button><div class="msg" id="snailmsg"></div></div>
+</div>
+
+<div class="screen" id="scr-gobmar">
+  <div class="ghead"><button class="backbtn" onclick="goLobby()">← Lobby</button><h2>🏃 Goblin Marathon</h2></div>
+  <div class="gamebox"><canvas id="gobmarcv" width="800" height="360"></canvas><div id="gobmarpicks" class="riskrow"></div><div class="betrow"><span class="lbl">Your bet</span><span id="gobmarbets"></span></div><button class="bigbtn go" id="gobmargo" onclick="GoblinMarathon.go()">FIRE THE STARTER PISTOL</button><div class="msg" id="gobmarmsg"></div></div>
+</div>
+
+<div class="screen" id="scr-coffin">
+  <div class="ghead"><button class="backbtn" onclick="goLobby()">← Lobby</button><h2>⚰️ Coffin Race</h2></div>
+  <div class="gamebox"><canvas id="coffincv" width="800" height="360"></canvas><div id="coffinpicks" class="riskrow"></div><div class="betrow"><span class="lbl">Your bet</span><span id="coffinbets"></span></div><button class="bigbtn go" id="coffingo" onclick="CoffinRace.go()">PUSH THE COFFINS</button><div class="msg" id="coffinmsg"></div></div>
+</div>
+
+<div class="screen" id="scr-troll">
+  <div class="ghead"><button class="backbtn" onclick="goLobby()">← Lobby</button><h2>😴 Sleeping Troll Loot</h2></div>
+  <div class="gamebox"><div class="storybox"><div class="storybig" id="trollbig">😴</div><div class="storylog" id="trolllog">Steal from the troll. Leave before he opens one horrible eye.</div></div><div class="betrow"><span class="lbl">Your bet</span><span id="trollbets"></span></div><button class="bigbtn" id="trollstart" onclick="TrollGame.start()">SNEAK IN</button><div class="betrow"><button class="bigbtn go" id="trollpull" style="display:none; margin:0" onclick="TrollGame.pull()">🖐️ STEAL MORE</button><button class="bigbtn stop" id="trollcash" style="display:none; margin:0" onclick="TrollGame.cashout()">🏃 RUN AWAY</button></div><div class="msg" id="trollmsg"></div></div>
+</div>
+
+<div class="screen" id="scr-map">
+  <div class="ghead"><button class="backbtn" onclick="goLobby()">← Lobby</button><h2>🗺️ Treasure Map Tiles</h2></div>
+  <div class="gamebox"><div class="storybox"><div class="storybig" id="mapbig">🗺️</div><div class="storylog" id="maplog">Buy the map, pick a tile, regret cartography.</div></div><div id="mapgrid" class="revealgrid"></div><div class="betrow"><span class="lbl">Your bet</span><span id="mapbets"></span></div><button class="bigbtn" id="mapbuy" onclick="TreasureMap.buy()">BUY THE MAP</button><div class="msg" id="mapmsg"></div></div>
+</div>
+
+<div class="screen" id="scr-grave">
+  <div class="ghead"><button class="backbtn" onclick="goLobby()">← Lobby</button><h2>🪦 Grave Digging</h2></div>
+  <div class="gamebox"><div class="storybox"><div class="storybig" id="gravebig">🪦</div><div class="storylog" id="gravelog">Choose one grave. Treasure, bones, or one very annoyed ghost.</div></div><div id="gravegrid" class="revealgrid"></div><div class="betrow"><span class="lbl">Your bet</span><span id="gravebets"></span></div><button class="bigbtn" id="gravebuy" onclick="GraveDig.buy()">RENT A SHOVEL</button><div class="msg" id="gravemsg"></div></div>
+</div>
+
+<div class="screen" id="scr-doors">
+  <div class="ghead"><button class="backbtn" onclick="goLobby()">← Lobby</button><h2>🚪 Mystery Doors</h2></div>
+  <div class="gamebox"><div class="storybox"><div class="storybig" id="doorsbig">🚪🚪🚪</div><div class="storylog" id="doorslog">One door pays. Several doors contain poor life decisions.</div></div><div id="doorsgrid" class="revealgrid"></div><div class="betrow"><span class="lbl">Your bet</span><span id="doorsbets"></span></div><button class="bigbtn" id="doorsbuy" onclick="MysteryDoors.buy()">ENTER THE HALL</button><div class="msg" id="doorsmsg"></div></div>
+</div>
+
+<div class="screen" id="scr-slap">
+  <div class="ghead"><button class="backbtn" onclick="goLobby()">← Lobby</button><h2>👋 Slap the Goblin</h2></div>
+  <div class="gamebox"><div id="slaparea" class="skillarea" onpointerdown="SlapGoblin.tap()"><span class="bigemoji">👺</span><span id="slaplabel" class="skilllabel">Start, wait, then SLAP.</span></div><div class="betrow"><span class="lbl">Your bet</span><span id="slapbets"></span></div><button class="bigbtn go" id="slapstart" onclick="SlapGoblin.start()">RAISE HAND</button><div class="msg" id="slapmsg"></div></div>
+</div>
+
+<div class="screen" id="scr-pickpocket">
+  <div class="ghead"><button class="backbtn" onclick="goLobby()">← Lobby</button><h2>🕵️ Catch the Pickpocket</h2></div>
+  <div class="gamebox"><div id="pickpocketarea" class="skillarea" onpointerdown="Pickpocket.tap()"><span class="bigemoji">🧥</span><span id="pickpocketlabel" class="skilllabel">Start, wait for the thief, then grab.</span></div><div class="betrow"><span class="lbl">Your bet</span><span id="pickpocketbets"></span></div><button class="bigbtn go" id="pickpocketstart" onclick="Pickpocket.start()">WATCH THE CROWD</button><div class="msg" id="pickpocketmsg"></div></div>
+</div>
+
+<div class="screen" id="scr-cannon">
+  <div class="ghead"><button class="backbtn" onclick="goLobby()">← Lobby</button><h2>💣 Cannon Shot</h2></div>
+  <div class="gamebox"><canvas id="cannoncv" width="800" height="360"></canvas><div class="statrow"><span class="statpill">Wind: <b id="cannonwind">?</b></span><span class="statpill">Target: <b>×10 bullseye</b></span></div><div class="betrow"><span class="lbl">Your bet</span><span id="cannonbets"></span></div><button class="bigbtn" id="cannongo" onclick="CannonShot.fire()">FIRE FOR PROFIT</button><div class="msg" id="cannonmsg"></div></div>
+</div>
+
 <button id="grandma" onclick="grandmaLoan()">👵 Broke? Grandma lends you 🪙 200 (she's keeping score)</button>
 <div id="fxlayer"></div>
 <div id="bigwin"><div class="card"><h2 id="bwtitle">BIG WIN!</h2><p id="bwsub"></p></div></div>
@@ -655,6 +813,25 @@ const GAMES = [
   {id:'pin',    em:'🕹️', nm:'Pinball Prophet',sub:'Call the first bumper',      tc:'#35e0e6', open:()=>Pinball.open()},
   {id:'rapids', em:'🛁', nm:'Duck Rapids',    sub:'White-water rubber ducks',   tc:'#58d858', open:()=>Rapids.open()},
   {id:'rag',    em:'🪜', nm:'Ragdoll Stairs', sub:'Who falls furthest?',        tc:'#ff8a3c', open:()=>Ragdolls.open()},
+
+  {id:'stock', em:'📈', nm:'Goblin Stock Exchange', sub:'Buy, sell, or get rugged', tc:'#35e0e6', cat:'Market', isNew:true, open:()=>StockMarket.open()},
+  {id:'bag', em:'🎒', nm:'Bag of Holding', sub:'Loot until the mimic bites', tc:'#ffd447', cat:'Push', isNew:true, open:()=>BagGame.open()},
+  {id:'judge', em:'⚖️', nm:'Bribe the Judge', sub:'Bet the verdict', tc:'#b07cff', cat:'Dark', isNew:true, open:()=>JudgeGame.open()},
+  {id:'rat', em:'🐀', nm:'Rat Maze', sub:'Cheese, panic, profit', tc:'#58d858', cat:'Race', isNew:true, open:()=>RatMaze.open()},
+  {id:'g21', em:'🃏', nm:'Goblin 21', sub:'Blackjack, but grubby', tc:'#35e0e6', cat:'Cards', isNew:true, open:()=>Goblin21.open()},
+  {id:'potion', em:'🧪', nm:'Potion Lab', sub:'Bottle before boom', tc:'#58d858', cat:'Push', isNew:true, open:()=>PotionGame.open()},
+  {id:'auction', em:'📦', nm:'Auction of Doom', sub:'Bid on cursed crates', tc:'#ffd447', cat:'Pick', isNew:true, open:()=>AuctionGame.open()},
+  {id:'exec', em:'🪓', nm:'Execution Odds Board', sub:'Macabre outcome market', tc:'#ff5c5c', cat:'Dark', isNew:true, open:()=>ExecutionGame.open()},
+  {id:'snail', em:'🐌', nm:'Snail Derby', sub:'Weaponized patience', tc:'#58d858', cat:'Race', isNew:true, open:()=>SnailDerby.open()},
+  {id:'gobmar', em:'🏃', nm:'Goblin Marathon', sub:'Tiny legs, bad cardio', tc:'#ff8a3c', cat:'Race', isNew:true, open:()=>GoblinMarathon.open()},
+  {id:'coffin', em:'⚰️', nm:'Coffin Race', sub:'Downhill funeral chaos', tc:'#b07cff', cat:'Race', isNew:true, open:()=>CoffinRace.open()},
+  {id:'troll', em:'😴', nm:'Sleeping Troll Loot', sub:'Steal quietly. Stop early.', tc:'#ffd447', cat:'Push', isNew:true, open:()=>TrollGame.open()},
+  {id:'map', em:'🗺️', nm:'Treasure Map Tiles', sub:'X may mark regret', tc:'#35e0e6', cat:'Pick', isNew:true, open:()=>TreasureMap.open()},
+  {id:'grave', em:'🪦', nm:'Grave Digging', sub:'Dig up value or ghosts', tc:'#ff5c5c', cat:'Pick', isNew:true, open:()=>GraveDig.open()},
+  {id:'doors', em:'🚪', nm:'Mystery Doors', sub:'Pick a door. Blame fate.', tc:'#ff9ec6', cat:'Pick', isNew:true, open:()=>MysteryDoors.open()},
+  {id:'slap', em:'👋', nm:'Slap the Goblin', sub:'Reaction-time violence', tc:'#ff8a3c', cat:'Skill', isNew:true, open:()=>SlapGoblin.open()},
+  {id:'pickpocket', em:'🕵️', nm:'Catch the Pickpocket', sub:'Grab fast or get robbed', tc:'#35e0e6', cat:'Skill', isNew:true, open:()=>Pickpocket.open()},
+  {id:'cannon', em:'💣', nm:'Cannon Shot', sub:'Physics-ish target betting', tc:'#ffd447', cat:'Physics', isNew:true, open:()=>CannonShot.open()},
 ];
 let stopFns = [];
 function onLeave(fn){ stopFns.push(fn); }
@@ -667,13 +844,38 @@ function showScreen(id){
   checkGrandma();
 }
 function goLobby(){ showScreen('lobby'); sClick(); }
+const CAT_BY_ID = {
+  wheel:'Luck', pigs:'Race', hl:'Cards', slots:'Luck', scratch:'Luck', stick:'Risk', rocket:'Push', mole:'Skill',
+  plinko:'Physics', mines:'Pick', balloon:'Push', chicken:'Push', ducks:'Pick', draw:'Skill', carts:'Race',
+  chairs:'Physics', conv:'Spectator', pin:'Physics', rapids:'Race', rag:'Spectator'
+};
+let lobbyFilter = 'All';
+function gameCat(game){ return game.cat || CAT_BY_ID[game.id] || 'Classic'; }
+function filterLabel(f){ return f === 'New' ? '✨ New' : f; }
+function buildFilters(){
+  const box = $('filters');
+  if (!box) return;
+  const cats = ['All','New', ...Array.from(new Set(GAMES.map(gameCat))).sort()];
+  box.innerHTML = '';
+  cats.forEach(cat=>{
+    const b = document.createElement('button');
+    b.className = 'filterbtn' + (cat === lobbyFilter ? ' sel' : '');
+    b.textContent = filterLabel(cat);
+    b.onclick = ()=>{ lobbyFilter = cat; sClick(); buildLobby(); };
+    box.appendChild(b);
+  });
+}
 function buildLobby(){
+  buildFilters();
   const g = $('tilegrid');
-  GAMES.forEach(game=>{
+  g.innerHTML = '';
+  const games = GAMES.filter(game => lobbyFilter === 'All' || (lobbyFilter === 'New' ? game.isNew : gameCat(game) === lobbyFilter));
+  games.forEach(game=>{
     const t = document.createElement('button');
-    t.className = 'tile';
+    t.className = 'tile' + (game.isNew ? ' new' : '');
     t.style.setProperty('--tc', game.tc);
-    t.innerHTML = '<span class="em">'+game.em+'</span><span class="nm">'+game.nm+'</span><span class="sub">'+game.sub+'</span>';
+    const cat = gameCat(game);
+    t.innerHTML = '<span class="badge">'+cat+'</span><span class="em">'+game.em+'</span><span class="nm">'+game.nm+'</span><span class="sub">'+game.sub+'</span>';
     t.onclick = ()=>{ sClick(); showScreen('scr-'+game.id); game.open(); };
     g.appendChild(t);
   });
@@ -2814,6 +3016,307 @@ const Ragdolls = (()=>{
     checkGrandma();
   }
   return {open, go};
+})();
+
+
+/* ================= NEW GAME HELPERS ================= */
+function money(n){ return '🪙 '+Math.round(n); }
+function fmtMult(n){ return '×'+Number(n).toFixed(2); }
+function safeBet(getBet, msgId){
+  const bet = getBet();
+  if (bet < 1 || !canBet(bet)){ setMsg(msgId,'Not enough coins!','lose'); return 0; }
+  return bet;
+}
+
+function makeRaceGame(cfg){
+  let cv, ctx, runners = [], sel = -1, running = false, getBet, betAmt = 0, raf = 0, startT = 0;
+  const colors = ['#ff9ec6','#ffd447','#35e0e6','#b07cff','#58d858'];
+  function newField(){
+    const ws = cfg.names.map(()=>rnd(0.65,1.45));
+    const odds = oddsFromWeights(ws, cfg.edge || 0.9);
+    runners = cfg.names.map((nm,i)=>({nm, w:ws[i], odds:odds[i], x:35, y:58+i*62, wob:rnd(0,6), mood:0, col:colors[i%colors.length], stuck:0}));
+    sel = -1;
+    makePickRow(cfg.pickId, runners.map(r=>({label:cfg.icon+' '+r.nm, odds:r.odds})), ()=>running, i=>{
+      sel = i; setMsg(cfg.msgId, runners[i].nm+' at ×'+runners[i].odds+'. Questionable choice locked.','info');
+    });
+  }
+  function draw(now){
+    const W=cv.width,H=cv.height, finish=W-62;
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle = cfg.bg || '#1c3a1c'; ctx.fillRect(0,0,W,H);
+    if (cfg.maze){
+      ctx.strokeStyle = '#5a2d8f'; ctx.lineWidth = 18; ctx.lineCap='round';
+      [70,132,194,256,318].forEach((y,i)=>{ ctx.beginPath(); ctx.moveTo(40,y); for(let x=90;x<finish;x+=90){ ctx.lineTo(x, y + Math.sin((x+i*80)/70)*16); } ctx.stroke(); });
+      ctx.font='24px sans-serif'; ctx.fillText('🧀', finish+18, 35);
+    } else {
+      for(let i=0;i<runners.length;i++){ ctx.fillStyle = i%2?'#20421f':'#254a23'; ctx.fillRect(0,26+i*62,W,56); }
+    }
+    for (let y=0;y<H;y+=20){ ctx.fillStyle = (y/20)%2 ? '#fff' : '#222'; ctx.fillRect(finish,y,13,20); }
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    runners.forEach((r,i)=>{
+      const bob = Math.sin(now/110+r.wob)*(cfg.slow ? 2 : 5);
+      const y = cfg.maze ? r.y + Math.sin(r.x/55+i)*18 : r.y;
+      ctx.font = cfg.font || '42px sans-serif';
+      ctx.fillText(r.stuck>0 ? (cfg.stuckIcon || '💫') : cfg.icon, r.x, y+bob);
+      if (r.mood > 0){ ctx.font='18px sans-serif'; ctx.fillText(cfg.boostIcon || '💨', r.x-30, y-18); }
+      ctx.font = '900 12px Nunito, sans-serif'; ctx.fillStyle = r.col; ctx.fillText(r.nm, r.x, y+28);
+    });
+  }
+  function open(){
+    cv=$(cfg.canvasId); ctx=cv.getContext('2d');
+    if (!getBet) getBet = makeBets(cfg.betId, [10,25,50,100,'ALL']);
+    newField(); running=false; $(cfg.goId).disabled=false;
+    setMsg(cfg.msgId, cfg.intro, 'info'); draw(0);
+    onLeave(()=>{ if(running){ running=false; cancelAnimationFrame(raf); } });
+  }
+  function go(){
+    if(running) return;
+    if(sel<0){ setMsg(cfg.msgId,'Pick a contestant first!','lose'); sBuzz(); return; }
+    betAmt = safeBet(getBet, cfg.msgId); if(!betAmt) return;
+    setCoins(-betAmt); running=true; busy=true; $(cfg.goId).disabled=true; startT=performance.now();
+    setMsg(cfg.msgId, cfg.startMsg || 'They are off!', 'info'); sDrum(); sDrum(.2); tone(760,.25,'square',.1,.42,500);
+    let last=startT;
+    function frame(now){
+      if(!running) return;
+      const dt=Math.min(.05,(now-last)/1000); last=now;
+      let wi=-1;
+      runners.forEach((r,i)=>{
+        if (r.stuck > 0){ r.stuck -= dt; return; }
+        if (Math.random() < (cfg.trip || 0.018)){ r.stuck = rnd(.18,.75); r.mood = 0; sTick(); return; }
+        if (Math.random() < .035) r.mood = rnd(.25,.8);
+        const base = cfg.speed || 105;
+        const boost = r.mood > 0 ? 1.8 : 1;
+        r.mood = Math.max(0, r.mood-dt);
+        r.x += base * r.w * boost * dt * rnd(.75,1.25);
+        if (r.x >= cv.width-62 && wi < 0) wi = i;
+      });
+      draw(now);
+      if (wi >= 0 || now-startT > (cfg.maxMs||12000)) return end(wi < 0 ? runners.reduce((b,r,i)=>r.x>runners[b].x?i:b,0) : wi);
+      raf=requestAnimationFrame(frame);
+    }
+    raf=requestAnimationFrame(frame);
+  }
+  function end(wi){
+    running=false; busy=false; $(cfg.goId).disabled=false;
+    const w=runners[wi];
+    if(wi===sel) payout(Math.round(betAmt*w.odds), cfg.msgId, w.nm+' wins! You get');
+    else { sLose(); setMsg(cfg.msgId, w.nm+' wins. Your pick is considering a career change.','lose'); }
+    setTimeout(()=>{ if(!running && $('scr-'+cfg.id).classList.contains('active')){ newField(); draw(0); } }, 2300);
+    checkGrandma();
+  }
+  return {open, go};
+}
+
+function makePushGame(cfg){
+  let getBet, bet=0, mult=1, step=0, live=false, log=[];
+  function ui(active){
+    $(cfg.startId).style.display = active ? 'none' : 'block';
+    $(cfg.pullId).style.display = active ? 'block' : 'none';
+    $(cfg.cashId).style.display = active ? 'block' : 'none';
+  }
+  function render(big){
+    $(cfg.bigId).textContent = big || cfg.icon;
+    $(cfg.logId).innerHTML = (log.length ? log.slice(-6).join('<br>') : cfg.intro) + (live ? '<br><b style="color:var(--gold)">Current: '+fmtMult(mult)+'</b>' : '');
+  }
+  function open(){
+    if(!getBet) getBet = makeBets(cfg.betId, [10,25,50,100,'ALL']);
+    live=false; mult=1; step=0; log=[]; ui(false); render(); setMsg(cfg.msgId,cfg.startMsg,'info');
+    onLeave(()=>{ live=false; });
+  }
+  function start(){
+    if(live) return;
+    bet = safeBet(getBet, cfg.msgId); if(!bet) return;
+    setCoins(-bet); live=true; busy=true; mult=1; step=0; log=[]; ui(true); render(cfg.icon);
+    setMsg(cfg.msgId,cfg.liveMsg,'info'); sClick();
+  }
+  function pull(){
+    if(!live) return;
+    step++;
+    const bust = Math.min(cfg.maxBust || .72, (cfg.baseBust || .08) + step*(cfg.bustStep || .055) + Math.max(0,mult-1)*(cfg.bustMult || .045));
+    if(Math.random() < bust){
+      live=false; busy=false; ui(false); render(cfg.bustIcon || '💥'); sBoom();
+      setMsg(cfg.msgId,cfg.bustText || 'Disaster. You lose it all.','lose'); checkGrandma(); return;
+    }
+    const inc = rnd(cfg.incMin || .22, cfg.incMax || .75) + step*(cfg.stepBonus || .03);
+    mult += inc;
+    const thing = pick(cfg.items);
+    log.push(thing+' <span style="color:var(--green)">+'+fmtMult(inc).replace('×','')+'</span>');
+    render(thing.split(' ')[0] || cfg.icon); sCoin();
+    if(step >= (cfg.maxSteps || 9)){ cashout(true); }
+    else setMsg(cfg.msgId,'Now worth '+fmtMult(mult)+'. '+cfg.pushLine,'win');
+  }
+  function cashout(auto){
+    if(!live) return;
+    live=false; busy=false; ui(false);
+    const win=Math.round(bet*mult);
+    payout(win, cfg.msgId, (auto ? 'Forced cashout at ' : 'Cashed out at ')+fmtMult(mult)+' for');
+    render(cfg.winIcon || '💰');
+  }
+  return {open,start,pull,cashout};
+}
+
+function makeRevealGame(cfg){
+  let getBet, armed=false, bet=0, outcomes=[];
+  function build(){
+    const grid=$(cfg.gridId); grid.innerHTML='';
+    for(let i=0;i<cfg.count;i++){
+      const b=document.createElement('button'); b.className='revealbtn'; b.textContent=cfg.cover;
+      b.onclick=()=>pickTile(i,b);
+      grid.appendChild(b);
+    }
+  }
+  function open(){
+    if(!getBet) getBet = makeBets(cfg.betId, [10,25,50,100,'ALL']);
+    armed=false; build(); $(cfg.buyId).disabled=false; $(cfg.bigId).textContent=cfg.icon; $(cfg.logId).textContent=cfg.intro; setMsg(cfg.msgId,cfg.startMsg,'info');
+  }
+  function buy(){
+    bet=safeBet(getBet,cfg.msgId); if(!bet) return;
+    setCoins(-bet); armed=true; $(cfg.buyId).disabled=true;
+    outcomes=[];
+    const pool=cfg.pool.slice();
+    while(outcomes.length<cfg.count) outcomes.push(pool.length ? pool.splice(Math.floor(Math.random()*pool.length),1)[0] : pick(cfg.pool));
+    outcomes.sort(()=>Math.random()-.5);
+    setMsg(cfg.msgId,cfg.pickMsg,'info'); sClick();
+  }
+  function pickTile(i,btn){
+    if(!armed){ sBuzz(); setMsg(cfg.msgId,'Buy in first!','lose'); return; }
+    armed=false;
+    const grid=$(cfg.gridId); [...grid.children].forEach((c,idx)=>{ c.disabled=true; c.classList.add('revealed'); c.textContent=outcomes[idx].em; });
+    btn.style.transform='scale(1.12)';
+    const o=outcomes[i]; $(cfg.bigId).textContent=o.em; $(cfg.logId).textContent=o.text;
+    if(o.mult>0) payout(Math.round(bet*o.mult), cfg.msgId, o.name+' '+fmtMult(o.mult)+'! You win');
+    else { sLose(); setMsg(cfg.msgId,o.name+'. Nothing but shame.','lose'); checkGrandma(); }
+    setTimeout(()=>{ if($('scr-'+cfg.id).classList.contains('active')) open(); },2600);
+  }
+  return {open,buy};
+}
+
+function makeOddsGame(cfg){
+  let getBet, sel=-1, opts=[];
+  function newRound(){
+    const ws=cfg.options.map(o=>o.w*rnd(.75,1.25));
+    const odds=oddsFromWeights(ws,cfg.edge||0.88);
+    opts=cfg.options.map((o,i)=>({...o, odds:odds[i], w:ws[i]}));
+    sel=-1;
+    const box=$(cfg.pickId); box.innerHTML='';
+    opts.forEach((o,i)=>{
+      const b=document.createElement('button'); b.className='oddschoice';
+      b.innerHTML='<span class="oem">'+o.em+'</span><span class="onm">'+o.name+'</span><span class="omul">×'+o.odds+'</span>';
+      b.onclick=()=>{ sel=i; sClick(); box.querySelectorAll('.oddschoice').forEach(x=>x.classList.remove('sel')); b.classList.add('sel'); setMsg(cfg.msgId,o.name+' at ×'+o.odds+'.','info'); };
+      box.appendChild(b);
+    });
+    $(cfg.bigId).textContent=cfg.icon; $(cfg.logId).textContent=pick(cfg.flavor);
+  }
+  function open(){
+    if(!getBet) getBet = makeBets(cfg.betId, [10,25,50,100,'ALL']);
+    newRound(); $(cfg.goId).disabled=false; setMsg(cfg.msgId,cfg.startMsg,'info');
+  }
+  function go(){
+    if(sel<0){ setMsg(cfg.msgId,'Pick an outcome first!','lose'); sBuzz(); return; }
+    const bet=safeBet(getBet,cfg.msgId); if(!bet) return;
+    setCoins(-bet); $(cfg.goId).disabled=true; busy=true; sDrum();
+    const total=opts.reduce((a,o)=>a+o.w,0); let r=Math.random()*total, wi=0;
+    for(let i=0;i<opts.length;i++){ r-=opts[i].w; if(r<=0){ wi=i; break; } }
+    setTimeout(()=>{
+      busy=false; $(cfg.goId).disabled=false;
+      const w=opts[wi]; $(cfg.bigId).textContent=w.em; $(cfg.logId).textContent=w.reveal;
+      if(wi===sel) payout(Math.round(bet*w.odds), cfg.msgId, w.name+' hits! You get');
+      else { sLose(); setMsg(cfg.msgId,w.name+' happened. Your bet was legally incorrect.','lose'); checkGrandma(); }
+      setTimeout(()=>{ if($('scr-'+cfg.id).classList.contains('active')){ newRound(); } },2500);
+    },900);
+  }
+  return {open,go};
+}
+
+function makeSkillGame(cfg){
+  let getBet, bet=0, live=false, hot=false, timer=0, started=0;
+  function area(){ return $(cfg.areaId); }
+  function label(){ return $(cfg.labelId); }
+  function reset(){ live=false; hot=false; clearTimeout(timer); area().classList.remove('hot'); label().textContent=cfg.idle; $(cfg.startId).style.display='block'; busy=false; }
+  function open(){
+    if(!getBet) getBet=makeBets(cfg.betId,[10,25,50,100,'ALL']);
+    reset(); setMsg(cfg.msgId,cfg.startMsg,'info'); onLeave(reset);
+  }
+  function start(){
+    if(live) return;
+    bet=safeBet(getBet,cfg.msgId); if(!bet) return;
+    setCoins(-bet); live=true; hot=false; busy=true; $(cfg.startId).style.display='none'; area().classList.remove('hot'); label().textContent=cfg.wait; setMsg(cfg.msgId,'Wait for it…','info');
+    timer=setTimeout(()=>{ if(!live) return; hot=true; started=performance.now(); area().classList.add('hot'); label().textContent=cfg.go; sDrum(); }, rnd(900,2600));
+  }
+  function tap(){
+    if(!live) return;
+    if(!hot){ reset(); sLose(); setMsg(cfg.msgId,'Too early! You slap air and lose.','lose'); checkGrandma(); return; }
+    const rt=performance.now()-started;
+    reset();
+    const mult = rt<260 ? 4 : rt<390 ? 3 : rt<560 ? 2 : rt<800 ? 1.35 : 0;
+    if(mult>0) payout(Math.round(bet*mult), cfg.msgId, Math.round(rt)+'ms! '+fmtMult(mult)+' gives');
+    else { sLose(); setMsg(cfg.msgId,Math.round(rt)+'ms. Too slow. The goblin files a complaint.','lose'); checkGrandma(); }
+  }
+  return {open,start,tap};
+}
+
+/* ================= NEW CUSTOM GAMES ================= */
+const StockMarket = (()=>{
+  let cv,ctx,getBet,bet=0,live=false,price=1,pts=[],raf=0,start=0,last=0,rugAt=0;
+  function draw(){
+    const W=cv.width,H=cv.height; ctx.clearRect(0,0,W,H); ctx.fillStyle='#071424'; ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle='#12395a'; ctx.lineWidth=1; for(let x=0;x<W;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();} for(let y=0;y<H;y+=45){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    ctx.strokeStyle=price>=1?'#58d858':'#ff5c5c'; ctx.lineWidth=4; ctx.beginPath();
+    pts.forEach((p,i)=>{ const x=i/(Math.max(1,pts.length-1))*W; const y=H-40-Math.min(3.5,p)/3.5*(H-70); if(i)ctx.lineTo(x,y); else ctx.moveTo(x,y); }); ctx.stroke();
+    ctx.font='28px sans-serif'; ctx.fillText(price>=2?'🚀':price<.55?'🔥':'📈', W-50, 44);
+  }
+  function open(){ cv=$('stockcv'); ctx=cv.getContext('2d'); if(!getBet)getBet=makeBets('stockbets',[10,25,50,100,'ALL']); live=false; price=1; pts=[1]; $('stockbuy').style.display='block'; $('stocksell').style.display='none'; $('stockprice').textContent='1.00'; $('stocktime').textContent='12.0'; $('stockmood').textContent='Greedy'; setMsg('stockmsg','Buy in and sell before the rug pull.','info'); draw(); onLeave(()=>{ live=false; cancelAnimationFrame(raf); }); }
+  function buy(){ if(live)return; bet=safeBet(getBet,'stockmsg'); if(!bet)return; setCoins(-bet); live=true; busy=true; price=1; pts=[1]; start=last=performance.now(); rugAt=rnd(5200,12500); $('stockbuy').style.display='none'; $('stocksell').style.display='block'; setMsg('stockmsg','You bought $GOB. Definitely not a scam.','info'); loop(start); }
+  function loop(now){ if(!live)return; const dt=Math.min(.08,(now-last)/1000); last=now; const age=now-start; const drift=.09*dt; const vol=rnd(-.11,.15); price=Math.max(.12, price + drift + vol + Math.sin(age/580)*.018); if(Math.random()<.025) price*=rnd(.82,1.22); pts.push(price); if(pts.length>90)pts.shift(); $('stockprice').textContent=price.toFixed(2); $('stocktime').textContent=Math.max(0,(12-age/1000)).toFixed(1); $('stockmood').textContent=price>2.4?'Unhinged':price>1.4?'Pumping':price<.7?'Bleeding':'Greedy'; draw(); if(age>rugAt || age>12000) return rug(); raf=requestAnimationFrame(loop); }
+  function rug(){ if(!live)return; live=false; busy=false; price=rnd(.03,.22); pts.push(price); draw(); $('stocksell').style.display='none'; $('stockbuy').style.display='block'; $('stockprice').textContent=price.toFixed(2); sBoom(); setMsg('stockmsg','RUG PULL. The CEO was three goblins in a coat.','lose'); checkGrandma(); }
+  function sell(){ if(!live)return; live=false; busy=false; cancelAnimationFrame(raf); $('stocksell').style.display='none'; $('stockbuy').style.display='block'; payout(Math.round(bet*price),'stockmsg','Sold at '+fmtMult(price)+' for'); }
+  return {open,buy,sell};
+})();
+
+const Goblin21 = (()=>{
+  let getBet, bet=0, deck=[], player=[], dealer=[], live=false;
+  const suits=['♠','♥','♦','♣'], vals=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+  function makeDeck(){ deck=[]; suits.forEach(s=>vals.forEach(v=>deck.push({v,s}))); deck.sort(()=>Math.random()-.5); }
+  function val(hand){ let total=0, aces=0; hand.forEach(c=>{ if(c.v==='A'){aces++; total+=11;} else total += ['J','Q','K'].includes(c.v)?10:Number(c.v); }); while(total>21 && aces){ total-=10; aces--; } return total; }
+  function card(c){ const red=c.s==='♥'||c.s==='♦'; return '<span style="display:inline-block;background:#fff;color:'+(red?'#d22':'#222')+';border-radius:8px;padding:8px 10px;margin:3px;font-family:Lilita One;font-size:24px">'+c.v+c.s+'</span>'; }
+  function render(hide){ $('g21big').innerHTML='You '+val(player)+' vs Dealer '+(hide?'?':val(dealer)); $('g21log').innerHTML='<b>You:</b> '+player.map(card).join(' ')+'<br><b>Dealer:</b> '+(hide?card(dealer[0])+' 🂠':dealer.map(card).join(' ')); }
+  function buttons(on){ $('g21deal').style.display=on?'none':'block'; $('g21hit').style.display=on?'block':'none'; $('g21stand').style.display=on?'block':'none'; }
+  function open(){ if(!getBet)getBet=makeBets('g21bets',[10,25,50,100,'ALL']); live=false; player=[]; dealer=[]; buttons(false); $('g21big').textContent='🃏'; $('g21log').textContent='Beat the goblin dealer without going over 21.'; setMsg('g21msg','Blackjack-ish. Push returns your bet.','info'); }
+  function deal(){ bet=safeBet(getBet,'g21msg'); if(!bet)return; setCoins(-bet); makeDeck(); player=[deck.pop(),deck.pop()]; dealer=[deck.pop(),deck.pop()]; live=true; busy=true; buttons(true); render(true); if(val(player)===21) stand(); else setMsg('g21msg','Hit or stand. Dealer stands on 17.','info'); }
+  function hit(){ if(!live)return; player.push(deck.pop()); render(true); sClick(); if(val(player)>21) finish('bust'); }
+  function stand(){ if(!live)return; while(val(dealer)<17) dealer.push(deck.pop()); const pv=val(player), dv=val(dealer); if(pv>21) finish('bust'); else if(dv>21 || pv>dv) finish('win'); else if(pv===dv) finish('push'); else finish('lose'); }
+  function finish(res){ live=false; busy=false; buttons(false); render(false); if(res==='win'){ payout(Math.round(bet*(val(player)===21 && player.length===2 ? 2.5 : 2)),'g21msg','Dealer weeps. You win'); } else if(res==='push'){ setCoins(bet); sCoin(); setMsg('g21msg','Push. You get your bet back. Boring but survivable.','info'); } else { sLose(); setMsg('g21msg',res==='bust'?'Bust. Goblin laughs.':'Dealer wins. Suspiciously legal.','lose'); checkGrandma(); } }
+  return {open,deal,hit,stand};
+})();
+
+const BagGame = makePushGame({id:'bag', icon:'🎒', bigId:'bagbig', logId:'baglog', betId:'bagbets', startId:'bagstart', pullId:'bagpull', cashId:'bagcash', msgId:'bagmsg', intro:'Pull loot. Stop before the mimic notices.', startMsg:'The bag wiggles in a tax-deductible way.', liveMsg:'First handful is free-ish.', pushLine:'Pull again or flee with the loot?', bustText:'The mimic bites. You own fewer fingers now.', bustIcon:'🦷', winIcon:'💰', baseBust:.06, bustStep:.055, bustMult:.04, incMin:.18, incMax:.62, items:['💎 gem','🗡️ rusty dagger','👑 tiny crown','🧦 cursed sock','📜 IOU from a wizard','🪙 coin clump']});
+const PotionGame = makePushGame({id:'potion', icon:'🧪', bigId:'potionbig', logId:'potionlog', betId:'potionbets', startId:'potionstart', pullId:'potionpull', cashId:'potioncash', msgId:'potionmsg', intro:'Add ingredients. Bottle before boom.', startMsg:'The lab insurance expired yesterday.', liveMsg:'The potion begins to glow. Probably fine.', pushLine:'More ingredients means more value. Also more funeral.', bustText:'The potion achieves sentience and explodes.', bustIcon:'💥', winIcon:'🍾', baseBust:.05, bustStep:.07, bustMult:.035, incMin:.25, incMax:.85, stepBonus:.04, items:['🍄 mushroom','🦎 lizard tail','🔥 fire dust','👁️ eye of maybe','🌙 moon syrup','🧂 suspicious salt']});
+const TrollGame = makePushGame({id:'troll', icon:'😴', bigId:'trollbig', logId:'trolllog', betId:'trollbets', startId:'trollstart', pullId:'trollpull', cashId:'trollcash', msgId:'trollmsg', intro:'Steal from the troll. Leave before he opens one horrible eye.', startMsg:'He snores like a broken tractor.', liveMsg:'You tiptoe into wealth-adjacent danger.', pushLine:'Steal more or run?', bustText:'The troll wakes up. You are now pocket lint.', bustIcon:'👁️', winIcon:'🏃', baseBust:.07, bustStep:.065, bustMult:.05, incMin:.2, incMax:.7, items:['💍 toe ring','🍖 emergency ham','🪙 bellybutton coin','🪓 tiny axe','🧀 pocket cheese','💤 bottled snore']});
+
+const JudgeGame = makeOddsGame({id:'judge', icon:'⚖️', bigId:'judgebig', logId:'judgelog', pickId:'judgepicks', betId:'judgebets', goId:'judgego', msgId:'judgemsg', startMsg:'Pick a verdict. Bribes are implied.', flavor:['The defendant claims the chicken started it.','The judge smells of gravy and corruption.','A witness is clearly three rats in a robe.'], options:[{em:'🔒',name:'Guilty',w:4,reveal:'The judge screams GUILTY before hearing evidence.'},{em:'🕊️',name:'Pardon',w:2,reveal:'A royal pardon arrives, covered in jam.'},{em:'🏃',name:'Escape',w:1.2,reveal:'The accused simply leaves. Bold legal strategy.'},{em:'🔥',name:'Court Riot',w:.8,reveal:'The crowd overturns the snacks and then the justice system.'}]});
+const ExecutionGame = makeOddsGame({id:'exec', icon:'🪓', bigId:'execbig', logId:'execlog', pickId:'execpicks', betId:'execbets', goId:'execgo', msgId:'execmsg', startMsg:'Deeply tasteful? No. Profitable? Maybe.', flavor:['The crowd chants for “something weird.”','The executioner checks the odds board first.','A priest quietly bets on rope snap.'], options:[{em:'🪓',name:'Normal Chop',w:4,reveal:'A clean chop. The crowd politely claps.'},{em:'🪢',name:'Rope Snaps',w:1.3,reveal:'The rope snaps and everyone pretends this was planned.'},{em:'🕊️',name:'Royal Pardon',w:1.1,reveal:'A sweaty courier arrives with mercy and poor timing.'},{em:'🏃',name:'Escape',w:.9,reveal:'The prisoner bolts. The guards respect the hustle.'},{em:'🔥',name:'Crowd Riot',w:.7,reveal:'The crowd riots because the snacks were overpriced.'}]});
+
+const AuctionGame = makeRevealGame({id:'auction', icon:'📦', bigId:'auctionbig', logId:'auctionlog', gridId:'auctiongrid', betId:'auctionbets', buyId:'auctionbuy', msgId:'auctionmsg', count:3, cover:'📦', intro:'Three lots. One is cursed. The auctioneer is sweating.', startMsg:'Bid on one crate. No refunds, no OSHA.', pickMsg:'Choose your doomed lot.', pool:[{em:'👑',name:'Royal Junk',mult:4,text:'A crown! Slightly haunted, but valuable.'},{em:'💎',name:'Gem Lot',mult:2.5,text:'A box of shiny things and one legal problem.'},{em:'🧦',name:'Sock Estate',mult:.6,text:'Rare socks. Unfortunately still socks.'},{em:'🦷',name:'Mimic Crate',mult:0,text:'The crate opens you instead.'}]});
+const TreasureMap = makeRevealGame({id:'map', icon:'🗺️', bigId:'mapbig', logId:'maplog', gridId:'mapgrid', betId:'mapbets', buyId:'mapbuy', msgId:'mapmsg', count:12, cover:'❓', intro:'Buy the map, pick a tile, regret cartography.', startMsg:'X marks something. Details unclear.', pickMsg:'Pick one map tile.', pool:[{em:'🏴‍☠️',name:'Buried Chest',mult:8,text:'A proper chest full of extremely round coins.'},{em:'💎',name:'Gem Vein',mult:3,text:'Shiny rocks! The economy trembles.'},{em:'🪙',name:'Coin Cache',mult:1.6,text:'A modest pile of pirate accounting.'},{em:'🕳️',name:'Sinkhole',mult:0,text:'The map forgot to mention gravity.'},{em:'🐍',name:'Snake Hole',mult:0,text:'The treasure has teeth.'},{em:'🪨',name:'Just Rocks',mult:.4,text:'Technically ancient. Financially useless.'}]});
+const GraveDig = makeRevealGame({id:'grave', icon:'🪦', bigId:'gravebig', logId:'gravelog', gridId:'gravegrid', betId:'gravebets', buyId:'gravebuy', msgId:'gravemsg', count:9, cover:'🪦', intro:'Choose one grave. Treasure, bones, or one very annoyed ghost.', startMsg:'The shovel rental guy asks no questions.', pickMsg:'Dig one grave. Morally normal behavior.', pool:[{em:'💍',name:'Buried Ring',mult:5,text:'A ring! The inscription says “put it back.”'},{em:'👑',name:'Dead Duke',mult:3,text:'Fancy bones, fancier wallet.'},{em:'🪙',name:'Grave Coins',mult:1.5,text:'Coins for the ferryman. You are the ferryman now.'},{em:'👻',name:'Angry Ghost',mult:0,text:'The occupant has feedback.'},{em:'🦴',name:'Bones',mult:.3,text:'Archaeology, but sadder.'}]});
+const MysteryDoors = makeRevealGame({id:'doors', icon:'🚪', bigId:'doorsbig', logId:'doorslog', gridId:'doorsgrid', betId:'doorsbets', buyId:'doorsbuy', msgId:'doorsmsg', count:10, cover:'🚪', intro:'One door pays. Several contain poor life decisions.', startMsg:'The hallway smells like odds manipulation.', pickMsg:'Pick a door. Any door. Except the bad ones.', pool:[{em:'🏆',name:'Prize Room',mult:7,text:'A room full of trophies and stolen electricity.'},{em:'💰',name:'Cash Closet',mult:3,text:'A closet that understands liquidity.'},{em:'🧀',name:'Cheese Room',mult:1.2,text:'Not money, but close in spirit.'},{em:'🧟',name:'Zombie Bathroom',mult:0,text:'Occupied.'},{em:'🕳️',name:'Trapdoor',mult:0,text:'The floor was merely a suggestion.'},{em:'🧹',name:'Broom Closet',mult:.4,text:'You win a broom and some perspective.'}]});
+
+const RatMaze = makeRaceGame({id:'rat', canvasId:'ratcv', pickId:'ratpicks', betId:'ratbets', goId:'ratgo', msgId:'ratmsg', names:['Cheddar Dave','Sewer Susan','Nibble Nick','Maze Mads'], icon:'🐀', maze:true, bg:'#182318', speed:92, trip:.022, intro:'Pick a rat. Cheese and panic handle the rest.', startMsg:'The maze gates open!'});
+const SnailDerby = makeRaceGame({id:'snail', canvasId:'snailcv', pickId:'snailpicks', betId:'snailbets', goId:'snailgo', msgId:'snailmsg', names:['Shelly','Turbo Slime','Sir Slowsalot','Moist Mogens'], icon:'🐌', slow:true, bg:'#183322', speed:50, trip:.01, maxMs:16000, intro:'It is technically a race. Emotionally, a hostage situation.', startMsg:'The snails consider moving.'});
+const GoblinMarathon = makeRaceGame({id:'gobmar', canvasId:'gobmarcv', pickId:'gobmarpicks', betId:'gobmarbets', goId:'gobmargo', msgId:'gobmarmsg', names:['Ankle Biter','Sweaty Sven','Lunchbreak Lars','Grubby Grethe'], icon:'🏃', bg:'#202030', speed:112, trip:.026, intro:'Tiny legs, huge liabilities.', startMsg:'They sprint like rent is due!'});
+const CoffinRace = makeRaceGame({id:'coffin', canvasId:'coffincv', pickId:'coffinpicks', betId:'coffinbets', goId:'coffingo', msgId:'coffinmsg', names:['Pine Deluxe','Last Ride','Velvet Regret','Oak Joke'], icon:'⚰️', bg:'#22182d', speed:98, trip:.018, intro:'Downhill funeral logistics. Pick your box.', startMsg:'The coffins are pushed. Respectfully-ish.'});
+
+const SlapGoblin = makeSkillGame({areaId:'slaparea', labelId:'slaplabel', betId:'slapbets', startId:'slapstart', msgId:'slapmsg', idle:'Start, wait, then SLAP.', wait:'Hold… the goblin is monologuing…', go:'SLAP!', startMsg:'Reaction time pays. Premature slap loses.'});
+const Pickpocket = makeSkillGame({areaId:'pickpocketarea', labelId:'pickpocketlabel', betId:'pickpocketbets', startId:'pickpocketstart', msgId:'pickpocketmsg', idle:'Start, wait for the thief, then grab.', wait:'Scanning crowd… keep cool…', go:'GRAB HIM!', startMsg:'Catch the thief when he moves. Early grab scares grandma.'});
+
+const CannonShot = (()=>{
+  let cv,ctx,getBet,wind=0,ball=null,raf=0,running=false,bet=0;
+  function draw(){ const W=cv.width,H=cv.height; ctx.clearRect(0,0,W,H); ctx.fillStyle='#1a0b2e'; ctx.fillRect(0,0,W,H); ctx.fillStyle='#2d1650'; ctx.fillRect(0,H-60,W,60); const tx=650; ctx.fillStyle='#ffd447'; ctx.beginPath(); ctx.arc(tx,H-70,42,0,7); ctx.fill(); ctx.fillStyle='#ff4fa3'; ctx.beginPath(); ctx.arc(tx,H-70,25,0,7); ctx.fill(); ctx.fillStyle='#35e0e6'; ctx.beginPath(); ctx.arc(tx,H-70,10,0,7); ctx.fill(); ctx.font='44px sans-serif'; ctx.fillText('💣', ball?ball.x:80, ball?ball.y:H-86); ctx.fillText('🎯', tx, H-70); ctx.font='900 14px Nunito'; ctx.fillStyle='#c9a0ff'; ctx.fillText('×10',tx,H-125); }
+  function open(){ cv=$('cannoncv'); ctx=cv.getContext('2d'); if(!getBet)getBet=makeBets('cannonbets',[10,25,50,100,'ALL']); running=false; wind=Math.round(rnd(-35,35)); $('cannonwind').textContent=(wind>0?'+':'')+wind; $('cannongo').disabled=false; ball=null; draw(); setMsg('cannonmsg','Wind is fake-scientific. Fire when greedy.','info'); onLeave(()=>{running=false; cancelAnimationFrame(raf);}); }
+  function fire(){ if(running)return; bet=safeBet(getBet,'cannonmsg'); if(!bet)return; setCoins(-bet); running=true; busy=true; $('cannongo').disabled=true; ball={x:80,y:275,t:0,land:650 + wind + rnd(-95,95)}; sWhoosh(); loop(); }
+  function loop(){ if(!running)return; ball.t+=.025; const t=ball.t; ball.x=80+(ball.land-80)*t; ball.y=275 - 220*Math.sin(Math.PI*t); draw(); if(t>=1)return end(); raf=requestAnimationFrame(loop); }
+  function end(){ running=false; busy=false; $('cannongo').disabled=false; const d=Math.abs(ball.land-650); draw(); if(d<12) payout(bet*10,'cannonmsg','BULLSEYE ×10! You get'); else if(d<28) payout(bet*4,'cannonmsg','Inner ring ×4! You get'); else if(d<50) payout(bet*2,'cannonmsg','Outer ring ×2! You get'); else if(d<80){ setCoins(Math.round(bet*.5)); sCoin(); setMsg('cannonmsg','Graze. Half back for style.','info'); } else { sLose(); setMsg('cannonmsg','Miss. The cannon has entered witness protection.','lose'); checkGrandma(); } setTimeout(()=>{ if($('scr-cannon').classList.contains('active')) open(); },2400); }
+  return {open,fire};
 })();
 
 </script>
