@@ -56,7 +56,9 @@ button{font-family:inherit; font-weight:900; border:none; cursor:pointer; color:
   color:var(--ink); transition:transform .12s ease, box-shadow .12s ease; overflow:hidden;}
 .tile:hover{transform:translateY(-4px) scale(1.03); box-shadow:0 10px 24px rgba(0,0,0,.5),0 0 18px var(--tc,var(--pink));}
 .tile:active{transform:scale(.96);}
-.tile .em{font-size:44px; display:block; filter:drop-shadow(0 4px 6px rgba(0,0,0,.5));}
+.tile .em{font-size:44px; display:block; filter:drop-shadow(0 4px 6px rgba(0,0,0,.5));
+  animation:emfloat 3.2s ease-in-out infinite; animation-delay:var(--fd,0s);}
+@keyframes emfloat{50%{transform:translateY(-5px) rotate(-4deg);}}
 .tile .nm{display:block; font-family:'Lilita One'; font-size:17px; margin-top:6px; color:var(--tc,var(--pink));}
 .tile .sub{display:block; font-size:10px; color:#b9a3e0; margin-top:2px; font-weight:600;}
 
@@ -641,7 +643,7 @@ canvas{display:block; width:100%; height:auto; border-radius:14px; background:#1
 
 <div class="screen" id="scr-cannon">
   <div class="ghead"><button class="backbtn" onclick="goLobby()">← Lobby</button><h2>💣 Cannon Shot</h2></div>
-  <div class="gamebox"><canvas id="cannoncv" width="800" height="360"></canvas><div class="statrow"><span class="statpill">Wind: <b id="cannonwind">?</b></span><span class="statpill">Target: <b>×10 bullseye</b></span></div><div class="betrow"><span class="lbl">Your bet</span><span id="cannonbets"></span></div><button class="bigbtn" id="cannongo" onclick="CannonShot.fire()">FIRE FOR PROFIT</button><div class="msg" id="cannonmsg"></div></div>
+  <div class="gamebox"><canvas id="cannoncv" width="800" height="360"></canvas><div class="statrow"><span class="statpill">Wind: <b id="cannonwind">?</b></span><span class="statpill">Target: <b>×8 bullseye</b></span></div><div class="betrow"><span class="lbl">Your bet</span><span id="cannonbets"></span></div><button class="bigbtn" id="cannongo" onclick="CannonShot.fire()">FIRE FOR PROFIT</button><div class="msg" id="cannonmsg"></div></div>
 </div>
 
 <button id="grandma" onclick="grandmaLoan()">👵 Broke? Grandma lends you 🪙 200 (she's keeping score)</button>
@@ -874,6 +876,7 @@ function buildLobby(){
     const t = document.createElement('button');
     t.className = 'tile' + (game.isNew ? ' new' : '');
     t.style.setProperty('--tc', game.tc);
+    t.style.setProperty('--fd', ((game.id.length*0.37)%2.8).toFixed(2)+'s'); // desync the emoji bob
     const cat = gameCat(game);
     t.innerHTML = '<span class="badge">'+cat+'</span><span class="em">'+game.em+'</span><span class="nm">'+game.nm+'</span><span class="sub">'+game.sub+'</span>';
     t.onclick = ()=>{ sClick(); showScreen('scr-'+game.id); game.open(); };
@@ -912,15 +915,21 @@ function buildBulbs(){
 
 /* ================= LUCKY WHEEL ================= */
 const Wheel = (()=>{
+  // Weighted slices: skulls are fat, the jackpot is a sliver. Average return ≈ ×1.15
+  // instead of the old ×2.13 (equal slices made the wheel a coin fountain).
   const SEGS = [
-    {v:0,  c:'#3a1d63'}, {v:2,  c:'#ff4fa3'}, {v:0.5,c:'#35e0e6'}, {v:3,  c:'#ffd447'},
-    {v:0,  c:'#3a1d63'}, {v:1,  c:'#58d858'}, {v:5,  c:'#ff8a3c'}, {v:0.5,c:'#35e0e6'},
-    {v:2,  c:'#ff4fa3'}, {v:0,  c:'#3a1d63'}, {v:1.5,c:'#58d858'}, {v:10, c:'#b07cff'},
+    {v:0,  c:'#3a1d63', w:2},    {v:2,  c:'#ff4fa3', w:1}, {v:0.5,c:'#35e0e6', w:1}, {v:3,  c:'#ffd447', w:0.7},
+    {v:0,  c:'#3a1d63', w:2},    {v:1,  c:'#58d858', w:1}, {v:5,  c:'#ff8a3c', w:0.5}, {v:0.5,c:'#35e0e6', w:1},
+    {v:2,  c:'#ff4fa3', w:1},    {v:0,  c:'#3a1d63', w:2}, {v:1.5,c:'#58d858', w:1}, {v:10, c:'#b07cff', w:0.35},
   ];
-  const N = SEGS.length, SEG = 2*Math.PI/N;
+  const N = SEGS.length;
+  const TOTW = SEGS.reduce((a,s)=>a+s.w,0);
+  // cumulative start angle of each segment (BOUNDS[N] = 2π)
+  const BOUNDS = SEGS.reduce((arr,s)=>{ arr.push(arr[arr.length-1] + s.w/TOTW*2*Math.PI); return arr; }, [0]);
+  const segAt = pa => { for (let i=0;i<N;i++) if (pa < BOUNDS[i+1]) return i; return N-1; };
   let cv, ctx, angle = 0, spinning = false, getBet;
 
-  function draw(){
+  function draw(hiSeg){
     const W = cv.width, H = cv.height, cx = W/2, cy = H/2 + 20, R = 270;
     ctx.clearRect(0,0,W,H);
     // outer ring + bulbs
@@ -933,15 +942,22 @@ const Wheel = (()=>{
     }
     // segments
     for (let i=0;i<N;i++){
-      const a0 = angle + i*SEG, a1 = a0 + SEG;
+      const a0 = angle + BOUNDS[i], a1 = angle + BOUNDS[i+1];
       ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,R,a0,a1); ctx.closePath();
       ctx.fillStyle = SEGS[i].c; ctx.fill();
       ctx.strokeStyle = '#120726'; ctx.lineWidth = 4; ctx.stroke();
-      // label
+      if (i === hiSeg){ // flash the winning slice
+        ctx.save();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 7;
+        ctx.shadowColor = '#ffd447'; ctx.shadowBlur = 26;
+        ctx.stroke();
+        ctx.restore();
+      }
+      // label — narrow slices get a smaller font so it still fits
       ctx.save();
-      ctx.translate(cx,cy); ctx.rotate(a0+SEG/2);
+      ctx.translate(cx,cy); ctx.rotate((a0+a1)/2);
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-      ctx.font = '900 40px Nunito, sans-serif';
+      ctx.font = '900 '+(SEGS[i].w < 0.8 ? 28 : 40)+'px Nunito, sans-serif';
       ctx.fillStyle = SEGS[i].v===0 ? '#8f7bb5' : '#120726';
       ctx.fillText(SEGS[i].v===0 ? '💀' : '×'+SEGS[i].v, R-18, 0);
       ctx.restore();
@@ -987,7 +1003,7 @@ const Wheel = (()=>{
       angle = start + total*ease;
       // tick when pointer crosses a boundary
       const pa = ((-Math.PI/2 - angle) % (2*Math.PI) + 2*Math.PI) % (2*Math.PI);
-      const seg = Math.floor(pa/SEG);
+      const seg = segAt(pa);
       if (seg !== lastSeg){ sTick(); lastSeg = seg; }
       draw();
       if (t < 1){ requestAnimationFrame(frame); }
@@ -999,6 +1015,7 @@ const Wheel = (()=>{
   function finish(seg, bet){
     spinning = false; busy = false;
     $('wheelgo').disabled = false;
+    draw(seg); // redraw with the winning slice glowing
     const v = SEGS[seg].v;
     if (v === 0){ sLose(); setMsg('wheelmsg','💀 Nothing! The wheel is cruel.','lose'); }
     else if (v < 1){ sCoin(); setCoins(Math.round(bet*v)); setMsg('wheelmsg','×'+v+'… you get 🪙 '+Math.round(bet*v)+' back. Ouch-ish.','info'); }
@@ -1304,12 +1321,13 @@ const Scratch = (()=>{
     ctx.fillText('🪙 match 3 to win 🪙', W/2, H/2 + 24);
   }
   function makeCard(){
+    // avg return ≈ ×1.17 the card price (was ×2.93 — every card was basically free coins)
     const r = Math.random();
     let mult = 0;
-    if (r < 0.50) mult = 0;
-    else if (r < 0.74) mult = 2;   // 50
-    else if (r < 0.89) mult = 4;   // 100
-    else if (r < 0.975) mult = 10; // 250
+    if (r < 0.68) mult = 0;
+    else if (r < 0.90) mult = 2;   // 50
+    else if (r < 0.97) mult = 4;   // 100
+    else if (r < 0.995) mult = 10; // 250
     else mult = 40;                // 1000
     prize = COST * mult;
     cells = new Array(9).fill(null);
@@ -3248,8 +3266,10 @@ function makeSkillGame(cfg){
     if(!hot){ reset(); sLose(); setMsg(cfg.msgId,'Too early! You slap air and lose.','lose'); checkGrandma(); return; }
     const rt=performance.now()-started;
     reset();
-    const mult = rt<260 ? 4 : rt<390 ? 3 : rt<560 ? 2 : rt<800 ? 1.35 : 0;
-    if(mult>0) payout(Math.round(bet*mult), cfg.msgId, Math.round(rt)+'ms! '+fmtMult(mult)+' gives');
+    // tuned so an average ~300ms reaction pays ×2, not an automatic ×3–4
+    const mult = rt<250 ? 3 : rt<350 ? 2 : rt<500 ? 1.2 : rt<750 ? 0.5 : 0;
+    if(mult>=1) payout(Math.round(bet*mult), cfg.msgId, Math.round(rt)+'ms! '+fmtMult(mult)+' gives');
+    else if(mult>0){ setCoins(Math.round(bet*mult)); sCoin(); setMsg(cfg.msgId,Math.round(rt)+'ms… slow hands. '+money(bet*mult)+' back.','info'); checkGrandma(); }
     else { sLose(); setMsg(cfg.msgId,Math.round(rt)+'ms. Too slow. The goblin files a complaint.','lose'); checkGrandma(); }
   }
   return {open,start,tap};
@@ -3257,18 +3277,101 @@ function makeSkillGame(cfg){
 
 /* ================= NEW CUSTOM GAMES ================= */
 const StockMarket = (()=>{
-  let cv,ctx,getBet,bet=0,live=false,price=1,pts=[],raf=0,start=0,last=0,rugAt=0;
-  function draw(){
-    const W=cv.width,H=cv.height; ctx.clearRect(0,0,W,H); ctx.fillStyle='#071424'; ctx.fillRect(0,0,W,H);
-    ctx.strokeStyle='#12395a'; ctx.lineWidth=1; for(let x=0;x<W;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();} for(let y=0;y<H;y+=45){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
-    ctx.strokeStyle=price>=1?'#58d858':'#ff5c5c'; ctx.lineWidth=4; ctx.beginPath();
-    pts.forEach((p,i)=>{ const x=i/(Math.max(1,pts.length-1))*W; const y=H-40-Math.min(3.5,p)/3.5*(H-70); if(i)ctx.lineTo(x,y); else ctx.moveTo(x,y); }); ctx.stroke();
-    ctx.font='28px sans-serif'; ctx.fillText(price>=2?'🚀':price<.55?'🔥':'📈', W-50, 44);
+  // Frame-rate independent price walk: price = exp(GROW·t) · noise, where noise is a
+  // zero-mean multiplicative wiggle. Rug hazard (HAZ) slightly outruns growth, so waiting
+  // forever loses — sell timing is a real decision instead of a money printer.
+  const GROW = 0.19, HAZ = 0.20, SIGMA = 0.55;
+  let cv,ctx,getBet,bet=0,live=false,price=1,noiseM=1,pts=[],raf=0,start=0,last=0,rugAt=0;
+  function draw(rugged){
+    const W=cv.width,H=cv.height;
+    ctx.clearRect(0,0,W,H);
+    const bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#04101f'); bg.addColorStop(1,'#0a2440');
+    ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle='#12395a'; ctx.lineWidth=1;
+    for(let x=0;x<W;x+=50){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+    for(let y=0;y<H;y+=45){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    const peak=Math.max(2, ...pts)*1.08;
+    const X=i=>i/Math.max(1,pts.length-1)*W;
+    const Y=p=>H-30-(Math.min(p,peak)/peak)*(H-64);
+    // dashed break-even line at ×1.00
+    ctx.setLineDash([8,7]); ctx.strokeStyle='#ffffff33'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(0,Y(1)); ctx.lineTo(W,Y(1)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font='900 12px Nunito, sans-serif'; ctx.textAlign='left'; ctx.fillStyle='#7fa8c9';
+    ctx.fillText('×1.00', 6, Y(1)-6);
+    const up = price>=1;
+    // area under the line
+    ctx.beginPath();
+    pts.forEach((p,i)=>{ i?ctx.lineTo(X(i),Y(p)):ctx.moveTo(X(0),Y(p)); });
+    ctx.lineTo(X(pts.length-1),H); ctx.lineTo(0,H); ctx.closePath();
+    ctx.fillStyle = up ? 'rgba(88,216,88,.16)' : 'rgba(255,92,92,.16)'; ctx.fill();
+    // the line itself
+    ctx.strokeStyle = up ? '#58d858' : '#ff5c5c'; ctx.lineWidth=4; ctx.lineJoin='round';
+    ctx.beginPath();
+    pts.forEach((p,i)=>{ i?ctx.lineTo(X(i),Y(p)):ctx.moveTo(X(0),Y(p)); });
+    ctx.stroke();
+    // glowing last-price dot + tag
+    const lx=X(pts.length-1), ly=Y(price);
+    ctx.beginPath(); ctx.arc(lx,ly,6,0,7); ctx.fillStyle='#fff'; ctx.fill();
+    ctx.beginPath(); ctx.arc(lx,ly,11,0,7); ctx.strokeStyle=up?'#58d858':'#ff5c5c'; ctx.lineWidth=2; ctx.stroke();
+    ctx.font='900 15px Nunito, sans-serif'; ctx.textAlign='right'; ctx.fillStyle=up?'#a8ffa8':'#ffb0b0';
+    ctx.fillText('×'+price.toFixed(2), Math.min(W-6,lx-14), Math.max(18,ly-12));
+    ctx.font='28px sans-serif'; ctx.textAlign='left';
+    ctx.fillText(rugged?'📉':price>=2?'🚀':price<.55?'🔥':'📈', W-46, 40);
+    if(rugged){
+      ctx.fillStyle='rgba(120,10,20,.35)'; ctx.fillRect(0,0,W,H);
+      ctx.font="400 54px 'Lilita One', cursive"; ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillStyle='#ff5c5c'; ctx.strokeStyle='#2a0208'; ctx.lineWidth=6;
+      ctx.strokeText('📉 RUGGED!', W/2, H/2); ctx.fillText('📉 RUGGED!', W/2, H/2);
+      ctx.textBaseline='alphabetic';
+    }
   }
   function open(){ cv=$('stockcv'); ctx=cv.getContext('2d'); if(!getBet)getBet=makeBets('stockbets',[10,25,50,100,'ALL']); live=false; price=1; pts=[1]; $('stockbuy').style.display='block'; $('stocksell').style.display='none'; $('stockprice').textContent='1.00'; $('stocktime').textContent='12.0'; $('stockmood').textContent='Greedy'; setMsg('stockmsg','Buy in and sell before the rug pull.','info'); draw(); onLeave(()=>{ live=false; cancelAnimationFrame(raf); }); }
-  function buy(){ if(live)return; bet=safeBet(getBet,'stockmsg'); if(!bet)return; setCoins(-bet); live=true; busy=true; price=1; pts=[1]; start=last=performance.now(); rugAt=rnd(5200,12500); $('stockbuy').style.display='none'; $('stocksell').style.display='block'; setMsg('stockmsg','You bought $GOB. Definitely not a scam.','info'); loop(start); }
-  function loop(now){ if(!live)return; const dt=Math.min(.08,(now-last)/1000); last=now; const age=now-start; const drift=.09*dt; const vol=rnd(-.11,.15); price=Math.max(.12, price + drift + vol + Math.sin(age/580)*.018); if(Math.random()<.025) price*=rnd(.82,1.22); pts.push(price); if(pts.length>90)pts.shift(); $('stockprice').textContent=price.toFixed(2); $('stocktime').textContent=Math.max(0,(12-age/1000)).toFixed(1); $('stockmood').textContent=price>2.4?'Unhinged':price>1.4?'Pumping':price<.7?'Bleeding':'Greedy'; draw(); if(age>rugAt || age>12000) return rug(); raf=requestAnimationFrame(loop); }
-  function rug(){ if(!live)return; live=false; busy=false; price=rnd(.03,.22); pts.push(price); draw(); $('stocksell').style.display='none'; $('stockbuy').style.display='block'; $('stockprice').textContent=price.toFixed(2); sBoom(); setMsg('stockmsg','RUG PULL. The CEO was three goblins in a coat.','lose'); checkGrandma(); }
+  function buy(){
+    if(live)return; bet=safeBet(getBet,'stockmsg'); if(!bet)return; setCoins(-bet);
+    live=true; busy=true; price=1; noiseM=1; pts=[1]; start=last=performance.now();
+    rugAt = Math.min(11500, 800 - Math.log(Math.random())/HAZ*1000); // ≥0.8s of grace, then exponential doom
+    $('stockbuy').style.display='none'; $('stocksell').style.display='block';
+    setMsg('stockmsg','You bought $GOB. Definitely not a scam.','info');
+    raf=requestAnimationFrame(loop);
+  }
+  function loop(now){
+    if(!live)return;
+    const dt=Math.min(.08,(now-last)/1000); last=now; const age=now-start;
+    // multiplicative zero-mean noise, scaled by √dt so refresh rate doesn't matter
+    noiseM *= Math.exp(SIGMA*Math.sqrt(dt)*(Math.random()*2-1)*1.732 - SIGMA*SIGMA*dt/2);
+    if(Math.random() < 1.4*dt) noiseM *= rnd(.86,1.16); // headline jumps
+    price = Math.max(.05, Math.exp(GROW*age/1000) * noiseM);
+    pts.push(price); if(pts.length>110)pts.shift();
+    $('stockprice').textContent=price.toFixed(2);
+    $('stocktime').textContent=Math.max(0,(12-age/1000)).toFixed(1);
+    $('stockmood').textContent=price>2.4?'Unhinged':price>1.4?'Pumping':price<.7?'Bleeding':'Greedy';
+    draw(false);
+    if(age>rugAt) return rug();
+    raf=requestAnimationFrame(loop);
+  }
+  function rug(){
+    if(!live)return; live=false; busy=false; cancelAnimationFrame(raf);
+    const from=price, floor=rnd(.03,.1), t0=performance.now();
+    sBuzz();
+    function crash(now){
+      if(!$('scr-stock').classList.contains('active')) return;
+      const k=Math.min(1,(now-t0)/450);
+      price=Math.max(floor, from*(1-k*k)+floor*k*k);
+      pts.push(price); if(pts.length>130)pts.shift();
+      $('stockprice').textContent=price.toFixed(2);
+      $('stockmood').textContent='Rugged';
+      draw(k>=1);
+      if(k<1) requestAnimationFrame(crash);
+      else {
+        $('stocksell').style.display='none'; $('stockbuy').style.display='block';
+        sBoom();
+        setMsg('stockmsg','RUG PULL. The CEO was three goblins in a coat.','lose');
+        checkGrandma();
+      }
+    }
+    requestAnimationFrame(crash);
+  }
   function sell(){ if(!live)return; live=false; busy=false; cancelAnimationFrame(raf); $('stocksell').style.display='none'; $('stockbuy').style.display='block'; payout(Math.round(bet*price),'stockmsg','Sold at '+fmtMult(price)+' for'); }
   return {open,buy,sell};
 })();
@@ -3296,10 +3399,13 @@ const TrollGame = makePushGame({id:'troll', icon:'😴', bigId:'trollbig', logId
 const JudgeGame = makeOddsGame({id:'judge', icon:'⚖️', bigId:'judgebig', logId:'judgelog', pickId:'judgepicks', betId:'judgebets', goId:'judgego', msgId:'judgemsg', startMsg:'Pick a verdict. Bribes are implied.', flavor:['The defendant claims the chicken started it.','The judge smells of gravy and corruption.','A witness is clearly three rats in a robe.'], options:[{em:'🔒',name:'Guilty',w:4,reveal:'The judge screams GUILTY before hearing evidence.'},{em:'🕊️',name:'Pardon',w:2,reveal:'A royal pardon arrives, covered in jam.'},{em:'🏃',name:'Escape',w:1.2,reveal:'The accused simply leaves. Bold legal strategy.'},{em:'🔥',name:'Court Riot',w:.8,reveal:'The crowd overturns the snacks and then the justice system.'}]});
 const ExecutionGame = makeOddsGame({id:'exec', icon:'🪓', bigId:'execbig', logId:'execlog', pickId:'execpicks', betId:'execbets', goId:'execgo', msgId:'execmsg', startMsg:'Deeply tasteful? No. Profitable? Maybe.', flavor:['The crowd chants for “something weird.”','The executioner checks the odds board first.','A priest quietly bets on rope snap.'], options:[{em:'🪓',name:'Normal Chop',w:4,reveal:'A clean chop. The crowd politely claps.'},{em:'🪢',name:'Rope Snaps',w:1.3,reveal:'The rope snaps and everyone pretends this was planned.'},{em:'🕊️',name:'Royal Pardon',w:1.1,reveal:'A sweaty courier arrives with mercy and poor timing.'},{em:'🏃',name:'Escape',w:.9,reveal:'The prisoner bolts. The guards respect the hustle.'},{em:'🔥',name:'Crowd Riot',w:.7,reveal:'The crowd riots because the snacks were overpriced.'}]});
 
-const AuctionGame = makeRevealGame({id:'auction', icon:'📦', bigId:'auctionbig', logId:'auctionlog', gridId:'auctiongrid', betId:'auctionbets', buyId:'auctionbuy', msgId:'auctionmsg', count:3, cover:'📦', intro:'Three lots. One is cursed. The auctioneer is sweating.', startMsg:'Bid on one crate. No refunds, no OSHA.', pickMsg:'Choose your doomed lot.', pool:[{em:'👑',name:'Royal Junk',mult:4,text:'A crown! Slightly haunted, but valuable.'},{em:'💎',name:'Gem Lot',mult:2.5,text:'A box of shiny things and one legal problem.'},{em:'🧦',name:'Sock Estate',mult:.6,text:'Rare socks. Unfortunately still socks.'},{em:'🦷',name:'Mimic Crate',mult:0,text:'The crate opens you instead.'}]});
-const TreasureMap = makeRevealGame({id:'map', icon:'🗺️', bigId:'mapbig', logId:'maplog', gridId:'mapgrid', betId:'mapbets', buyId:'mapbuy', msgId:'mapmsg', count:12, cover:'❓', intro:'Buy the map, pick a tile, regret cartography.', startMsg:'X marks something. Details unclear.', pickMsg:'Pick one map tile.', pool:[{em:'🏴‍☠️',name:'Buried Chest',mult:8,text:'A proper chest full of extremely round coins.'},{em:'💎',name:'Gem Vein',mult:3,text:'Shiny rocks! The economy trembles.'},{em:'🪙',name:'Coin Cache',mult:1.6,text:'A modest pile of pirate accounting.'},{em:'🕳️',name:'Sinkhole',mult:0,text:'The map forgot to mention gravity.'},{em:'🐍',name:'Snake Hole',mult:0,text:'The treasure has teeth.'},{em:'🪨',name:'Just Rocks',mult:.4,text:'Technically ancient. Financially useless.'}]});
-const GraveDig = makeRevealGame({id:'grave', icon:'🪦', bigId:'gravebig', logId:'gravelog', gridId:'gravegrid', betId:'gravebets', buyId:'gravebuy', msgId:'gravemsg', count:9, cover:'🪦', intro:'Choose one grave. Treasure, bones, or one very annoyed ghost.', startMsg:'The shovel rental guy asks no questions.', pickMsg:'Dig one grave. Morally normal behavior.', pool:[{em:'💍',name:'Buried Ring',mult:5,text:'A ring! The inscription says “put it back.”'},{em:'👑',name:'Dead Duke',mult:3,text:'Fancy bones, fancier wallet.'},{em:'🪙',name:'Grave Coins',mult:1.5,text:'Coins for the ferryman. You are the ferryman now.'},{em:'👻',name:'Angry Ghost',mult:0,text:'The occupant has feedback.'},{em:'🦴',name:'Bones',mult:.3,text:'Archaeology, but sadder.'}]});
-const MysteryDoors = makeRevealGame({id:'doors', icon:'🚪', bigId:'doorsbig', logId:'doorslog', gridId:'doorsgrid', betId:'doorsbets', buyId:'doorsbuy', msgId:'doorsmsg', count:10, cover:'🚪', intro:'One door pays. Several contain poor life decisions.', startMsg:'The hallway smells like odds manipulation.', pickMsg:'Pick a door. Any door. Except the bad ones.', pool:[{em:'🏆',name:'Prize Room',mult:7,text:'A room full of trophies and stolen electricity.'},{em:'💰',name:'Cash Closet',mult:3,text:'A closet that understands liquidity.'},{em:'🧀',name:'Cheese Room',mult:1.2,text:'Not money, but close in spirit.'},{em:'🧟',name:'Zombie Bathroom',mult:0,text:'Occupied.'},{em:'🕳️',name:'Trapdoor',mult:0,text:'The floor was merely a suggestion.'},{em:'🧹',name:'Broom Closet',mult:.4,text:'You win a broom and some perspective.'}]});
+/* Reveal-game pools: a pick's average return equals the pool's mean multiplier
+   (each pool entry is dealt once, extras drawn uniformly), so pools are tuned to
+   a mean of ≈×1.0–1.2. The old pools averaged ×1.8–2.2 — losing was nearly impossible. */
+const AuctionGame = makeRevealGame({id:'auction', icon:'📦', bigId:'auctionbig', logId:'auctionlog', gridId:'auctiongrid', betId:'auctionbets', buyId:'auctionbuy', msgId:'auctionmsg', count:3, cover:'📦', intro:'Three lots. One is cursed. The auctioneer is sweating.', startMsg:'Bid on one crate. No refunds, no OSHA.', pickMsg:'Choose your doomed lot.', pool:[{em:'👑',name:'Royal Junk',mult:2.5,text:'A crown! Slightly haunted, but valuable.'},{em:'🧦',name:'Sock Estate',mult:.5,text:'Rare socks. Unfortunately still socks.'},{em:'🦷',name:'Mimic Crate',mult:0,text:'The crate opens you instead.'}]});
+const TreasureMap = makeRevealGame({id:'map', icon:'🗺️', bigId:'mapbig', logId:'maplog', gridId:'mapgrid', betId:'mapbets', buyId:'mapbuy', msgId:'mapmsg', count:12, cover:'❓', intro:'Buy the map, pick a tile, regret cartography.', startMsg:'X marks something. Details unclear.', pickMsg:'Pick one map tile.', pool:[{em:'🏴‍☠️',name:'Buried Chest',mult:8,text:'A proper chest full of extremely round coins.'},{em:'💎',name:'Gem Vein',mult:2,text:'Shiny rocks! The economy trembles.'},{em:'🪙',name:'Coin Cache',mult:1,text:'A modest pile of pirate accounting.'},{em:'🗝️',name:'Old Key',mult:.5,text:'Opens nothing on this island. Pawnable, though.'},{em:'🪨',name:'Just Rocks',mult:.3,text:'Technically ancient. Financially useless.'},{em:'🕳️',name:'Sinkhole',mult:0,text:'The map forgot to mention gravity.'},{em:'🐍',name:'Snake Hole',mult:0,text:'The treasure has teeth.'},{em:'👢',name:'Soggy Boot',mult:0,text:'Someone else\'s. Somehow wet forever.'},{em:'🦀',name:'Crab Ambush',mult:0,text:'The crabs unionized and took the loot.'},{em:'🌊',name:'Washed Away',mult:0,text:'The tide got here first. Rude.'}]});
+const GraveDig = makeRevealGame({id:'grave', icon:'🪦', bigId:'gravebig', logId:'gravelog', gridId:'gravegrid', betId:'gravebets', buyId:'gravebuy', msgId:'gravemsg', count:9, cover:'🪦', intro:'Choose one grave. Treasure, bones, or one very annoyed ghost.', startMsg:'The shovel rental guy asks no questions.', pickMsg:'Dig one grave. Morally normal behavior.', pool:[{em:'💍',name:'Buried Ring',mult:5,text:'A ring! The inscription says “put it back.”'},{em:'👑',name:'Dead Duke',mult:2.5,text:'Fancy bones, fancier wallet.'},{em:'🪙',name:'Grave Coins',mult:1.2,text:'Coins for the ferryman. You are the ferryman now.'},{em:'🕯️',name:'Fancy Candle',mult:.5,text:'Smells like lavender and mild regret.'},{em:'🦴',name:'Bones',mult:.3,text:'Archaeology, but sadder.'},{em:'👻',name:'Angry Ghost',mult:0,text:'The occupant has feedback.'},{em:'🐛',name:'Worm Party',mult:0,text:'You were not invited. You attended anyway.'},{em:'⚰️',name:'Already Robbed',mult:0,text:'Someone beat you to it. Professionals.'}]});
+const MysteryDoors = makeRevealGame({id:'doors', icon:'🚪', bigId:'doorsbig', logId:'doorslog', gridId:'doorsgrid', betId:'doorsbets', buyId:'doorsbuy', msgId:'doorsmsg', count:10, cover:'🚪', intro:'One door pays. Several contain poor life decisions.', startMsg:'The hallway smells like odds manipulation.', pickMsg:'Pick a door. Any door. Except the bad ones.', pool:[{em:'🏆',name:'Prize Room',mult:5,text:'A room full of trophies and stolen electricity.'},{em:'💰',name:'Cash Closet',mult:2,text:'A closet that understands liquidity.'},{em:'🧀',name:'Cheese Room',mult:1,text:'Not money, but close in spirit.'},{em:'🐐',name:'Goat Room',mult:.5,text:'A goat. It maintains eye contact. You keep it.'},{em:'🧹',name:'Broom Closet',mult:.4,text:'You win a broom and some perspective.'},{em:'🧟',name:'Zombie Bathroom',mult:0,text:'Occupied.'},{em:'🕳️',name:'Trapdoor',mult:0,text:'The floor was merely a suggestion.'},{em:'🦇',name:'Bat Closet',mult:0,text:'It was full. Of bats. It is now empty. Of bats.'}]});
 
 const RatMaze = makeRaceGame({id:'rat', canvasId:'ratcv', pickId:'ratpicks', betId:'ratbets', goId:'ratgo', msgId:'ratmsg', names:['Cheddar Dave','Sewer Susan','Nibble Nick','Maze Mads'], icon:'🐀', maze:true, bg:'#182318', speed:92, trip:.022, intro:'Pick a rat. Cheese and panic handle the rest.', startMsg:'The maze gates open!'});
 const SnailDerby = makeRaceGame({id:'snail', canvasId:'snailcv', pickId:'snailpicks', betId:'snailbets', goId:'snailgo', msgId:'snailmsg', names:['Shelly','Turbo Slime','Sir Slowsalot','Moist Mogens'], icon:'🐌', slow:true, bg:'#183322', speed:50, trip:.01, maxMs:16000, intro:'It is technically a race. Emotionally, a hostage situation.', startMsg:'The snails consider moving.'});
@@ -3310,12 +3416,49 @@ const SlapGoblin = makeSkillGame({areaId:'slaparea', labelId:'slaplabel', betId:
 const Pickpocket = makeSkillGame({areaId:'pickpocketarea', labelId:'pickpocketlabel', betId:'pickpocketbets', startId:'pickpocketstart', msgId:'pickpocketmsg', idle:'Start, wait for the thief, then grab.', wait:'Scanning crowd… keep cool…', go:'GRAB HIM!', startMsg:'Catch the thief when he moves. Early grab scares grandma.'});
 
 const CannonShot = (()=>{
+  // Spread widened to ±140 and rings tightened: avg return ≈ ×1.15 (was ≈ ×2.55).
   let cv,ctx,getBet,wind=0,ball=null,raf=0,running=false,bet=0;
-  function draw(){ const W=cv.width,H=cv.height; ctx.clearRect(0,0,W,H); ctx.fillStyle='#1a0b2e'; ctx.fillRect(0,0,W,H); ctx.fillStyle='#2d1650'; ctx.fillRect(0,H-60,W,60); const tx=650; ctx.fillStyle='#ffd447'; ctx.beginPath(); ctx.arc(tx,H-70,42,0,7); ctx.fill(); ctx.fillStyle='#ff4fa3'; ctx.beginPath(); ctx.arc(tx,H-70,25,0,7); ctx.fill(); ctx.fillStyle='#35e0e6'; ctx.beginPath(); ctx.arc(tx,H-70,10,0,7); ctx.fill(); ctx.font='44px sans-serif'; ctx.fillText('💣', ball?ball.x:80, ball?ball.y:H-86); ctx.fillText('🎯', tx, H-70); ctx.font='900 14px Nunito'; ctx.fillStyle='#c9a0ff'; ctx.fillText('×10',tx,H-125); }
+  const TX=650;
+  function draw(){
+    const W=cv.width,H=cv.height;
+    ctx.clearRect(0,0,W,H);
+    const sky=ctx.createLinearGradient(0,0,0,H); sky.addColorStop(0,'#0d0620'); sky.addColorStop(1,'#2d1650');
+    ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
+    for(let i=0;i<18;i++){ ctx.fillStyle='#fff7'; ctx.fillRect((i*131)%W,(i*47)%(H-120),2,2); }
+    ctx.fillStyle='#20421f'; ctx.fillRect(0,H-60,W,60);
+    // target rings
+    [[75,'#ffd447'],[45,'#ff4fa3'],[24,'#fff'],[10,'#35e0e6']].forEach(([r,c])=>{
+      ctx.beginPath(); ctx.arc(TX,H-70,r,0,7); ctx.fillStyle=c; ctx.fill();
+    });
+    ctx.font='900 14px Nunito, sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#ffd447';
+    ctx.fillText('×8', TX, H-158);
+    // wind flag
+    ctx.save(); ctx.translate(W/2, 46);
+    ctx.strokeStyle='#c9a0ff'; ctx.lineWidth=4; ctx.lineCap='round';
+    const wl=Math.max(10, Math.abs(wind))*1.6, dir=Math.sign(wind)||1;
+    ctx.beginPath(); ctx.moveTo(-wl/2*dir,0); ctx.lineTo(wl/2*dir,0);
+    ctx.lineTo(wl/2*dir-10*dir,-7); ctx.moveTo(wl/2*dir,0); ctx.lineTo(wl/2*dir-10*dir,7); ctx.stroke();
+    ctx.font='900 13px Nunito, sans-serif'; ctx.fillStyle='#c9a0ff'; ctx.textAlign='center';
+    ctx.fillText('WIND '+(wind>0?'+':'')+wind, 0, -14);
+    ctx.restore();
+    // the cannon
+    ctx.save(); ctx.translate(72,H-78); ctx.rotate(-0.72);
+    ctx.fillStyle='#3a3a44'; ctx.fillRect(-8,-13,62,26);
+    ctx.fillStyle='#5a5a66'; ctx.fillRect(46,-15,10,30);
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(72,H-64,17,0,7); ctx.fillStyle='#241243'; ctx.fill();
+    ctx.strokeStyle='#5a2d8f'; ctx.lineWidth=4; ctx.stroke();
+    ctx.font='40px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    if(ball){
+      ctx.fillText('💣', ball.x, ball.y);
+      if(ball.t<0.15) ctx.fillText('💨', 108, H-120); // muzzle puff
+    }
+    ctx.textBaseline='alphabetic';
+  }
   function open(){ cv=$('cannoncv'); ctx=cv.getContext('2d'); if(!getBet)getBet=makeBets('cannonbets',[10,25,50,100,'ALL']); running=false; wind=Math.round(rnd(-35,35)); $('cannonwind').textContent=(wind>0?'+':'')+wind; $('cannongo').disabled=false; ball=null; draw(); setMsg('cannonmsg','Wind is fake-scientific. Fire when greedy.','info'); onLeave(()=>{running=false; cancelAnimationFrame(raf);}); }
-  function fire(){ if(running)return; bet=safeBet(getBet,'cannonmsg'); if(!bet)return; setCoins(-bet); running=true; busy=true; $('cannongo').disabled=true; ball={x:80,y:275,t:0,land:650 + wind + rnd(-95,95)}; sWhoosh(); loop(); }
-  function loop(){ if(!running)return; ball.t+=.025; const t=ball.t; ball.x=80+(ball.land-80)*t; ball.y=275 - 220*Math.sin(Math.PI*t); draw(); if(t>=1)return end(); raf=requestAnimationFrame(loop); }
-  function end(){ running=false; busy=false; $('cannongo').disabled=false; const d=Math.abs(ball.land-650); draw(); if(d<12) payout(bet*10,'cannonmsg','BULLSEYE ×10! You get'); else if(d<28) payout(bet*4,'cannonmsg','Inner ring ×4! You get'); else if(d<50) payout(bet*2,'cannonmsg','Outer ring ×2! You get'); else if(d<80){ setCoins(Math.round(bet*.5)); sCoin(); setMsg('cannonmsg','Graze. Half back for style.','info'); } else { sLose(); setMsg('cannonmsg','Miss. The cannon has entered witness protection.','lose'); checkGrandma(); } setTimeout(()=>{ if($('scr-cannon').classList.contains('active')) open(); },2400); }
+  function fire(){ if(running)return; bet=safeBet(getBet,'cannonmsg'); if(!bet)return; setCoins(-bet); running=true; busy=true; $('cannongo').disabled=true; ball={x:80,y:275,t:0,land:TX + wind + rnd(-140,140)}; sWhoosh(); loop(); }
+  function loop(){ if(!running)return; ball.t+=.02; const t=ball.t; ball.x=80+(ball.land-80)*t; ball.y=275 - 225*Math.sin(Math.PI*Math.min(1,t)) + wind*Math.sin(Math.PI*Math.min(1,t))*.3; draw(); if(t>=1)return end(); raf=requestAnimationFrame(loop); }
+  function end(){ running=false; busy=false; $('cannongo').disabled=false; const d=Math.abs(ball.land-TX); sDrum(); draw(); if(d<10) payout(bet*8,'cannonmsg','BULLSEYE ×8! You get'); else if(d<24) payout(bet*3,'cannonmsg','Inner ring ×3! You get'); else if(d<45){ payout(Math.round(bet*1.2),'cannonmsg','Outer ring ×1.2! You get'); } else if(d<75){ setCoins(Math.round(bet*.4)); sCoin(); setMsg('cannonmsg','Graze. '+money(bet*.4)+' back for style.','info'); checkGrandma(); } else { sLose(); setMsg('cannonmsg','Miss. The cannon has entered witness protection.','lose'); checkGrandma(); } setTimeout(()=>{ if($('scr-cannon').classList.contains('active')) open(); },2400); }
   return {open,fire};
 })();
 
